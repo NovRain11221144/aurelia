@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="page-title">晨曦智联 AURELIA — 让每一刻都永恒宁静</title>
+    <!-- 引入 Tailwind CSS 用于快速构建现代营销页面与响应式布局 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tone.js 用于纯代码合成环境音效、低频无人机恐惧感、心跳声与惊悚高潮音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- 引入中英文字体：Inter 用于现代感，Noto Serif SC 用于后期异化后的阴森印刷体，JetBrains Mono 用于终端监控日志 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================================
+           全局基础变量与渐进异化控制样式
+           ========================================================= */
+        :root {
+            --bg-color: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent-color: #4f46e5;
+            --horror-level: 0; /* 0.0 到 1.0，由 JS 根据滚动深度动态更新 */
+        }
+
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+            transition: background-color 0.25s ease-out;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .font-serif-horror {
+            font-family: 'Noto Serif SC', serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* =========================================================
+           胶片噪点、暗角与 CRT 扫描线氛围覆盖层（随滚动逐渐显现）
+           ========================================================= */
+        #vignette-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            background: radial-gradient(circle at center, transparent 35%, rgba(0, 0, 0, 0.92) 100%);
+            opacity: 0;
+            transition: opacity 0.2s linear;
+        }
+
+        #crt-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 41;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%,
+                rgba(0, 0, 0, 0.28) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.03),
+                rgba(0, 255, 0, 0.015),
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 3px, 6px 100%;
+            opacity: 0;
+            transition: opacity 0.3s linear;
+        }
+
+        #noise-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 42;
+            opacity: 0;
+            mix-blend-mode: overlay;
+        }
+
+        /* =========================================================
+           故障艺术（Glitch）、抖动与血色脉动动画
+           ========================================================= */
+        @keyframes subtleJitter {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-1px, 0.5px); }
+            50% { transform: translate(1px, -0.5px); }
+            75% { transform: translate(-0.5px, -1px); }
+        }
+
+        @keyframes violentShake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-14px, -10px) rotate(-1.5deg); }
+            20% { transform: translate(16px, 8px) rotate(1.5deg); }
+            30% { transform: translate(-18px, 12px) rotate(-2deg); }
+            40% { transform: translate(14px, -14px) rotate(2deg); }
+            50% { transform: translate(-12px, 6px) rotate(-1deg); }
+            60% { transform: translate(18px, -8px) rotate(1.5deg); }
+            70% { transform: translate(-15px, -12px) rotate(-1.5deg); }
+            80% { transform: translate(12px, 14px) rotate(1deg); }
+            90% { transform: translate(-8px, -6px) rotate(-0.5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        @keyframes glitchSkew {
+            0%, 92%, 100% { transform: skewX(0deg); text-shadow: none; }
+            93% { transform: skewX(18deg); text-shadow: -3px 0 #dc2626, 3px 0 #0ea5e9; }
+            95% { transform: skewX(-22deg); text-shadow: 4px 0 #dc2626, -4px 0 #10b981; }
+            97% { transform: skewX(8deg); text-shadow: -2px 0 #ef4444, 2px 0 #ffffff; }
+        }
+
+        @keyframes bloodPulse {
+            0%, 100% { box-shadow: 0 0 15px rgba(153, 27, 27, 0.25); }
+            50% { box-shadow: 0 0 40px rgba(220, 38, 38, 0.65); }
+        }
+
+        @keyframes slowBreathe {
+            0%, 100% { transform: scale(1); opacity: 0.85; }
+            50% { transform: scale(1.03); opacity: 1; }
+        }
+
+        @keyframes flickerLight {
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.25; }
+            22% { opacity: 0.6; }
+        }
+
+        .glitch-text {
+            animation: glitchSkew 4.2s infinite;
+        }
+
+        .glitch-fast {
+            animation: glitchSkew 1.4s infinite;
+        }
+
+        .jitter-hover:hover {
+            animation: subtleJitter 0.15s infinite;
+        }
+
+        .screen-shake {
+            animation: violentShake 0.14s infinite;
+        }
+
+        .flicker-dim {
+            animation: flickerLight 5s infinite;
+        }
+
+        /* 被污染后的文字删除线与渗血阴影 */
+        .corrupted-text {
+            color: #dc2626 !important;
+            text-shadow: 0 0 12px rgba(220, 38, 38, 0.7), 2px 0 rgba(0,0,0,0.8);
+            font-family: 'Noto Serif SC', serif !important;
+            letter-spacing: 0.12em;
+        }
+
+        /* 涂黑涂抹效果 */
+        .redacted {
+            background-color: #09090b;
+            color: #09090b;
+            padding: 0 4px;
+            border-radius: 2px;
+            user-select: none;
+            transition: color 0.3s ease, background-color 0.3s ease;
+        }
+        .redacted:hover {
+            color: #ef4444;
+            background-color: #180404;
+        }
+
+        /* 自定义滚动条（后期变暗变红） */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.45);
+            border-radius: 999px;
+        }
+        body.deep-horror::-webkit-scrollbar-track {
+            background: #050505;
+        }
+        body.deep-horror::-webkit-scrollbar-thumb {
+            background: #7f1d1d;
+        }
+
+        /* 惊悚高潮全屏闪现层 */
+        #jumpscare-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        #jumpscare-overlay.active {
+            display: flex;
+        }
+
+        @keyframes strobeBg {
+            0% { background-color: #000000; }
+            25% { background-color: #3b0000; }
+            50% { background-color: #000000; }
+            75% { background-color: #7f1d1d; }
+            100% { background-color: #050000; }
+        }
+
+        .strobe-flash {
+            animation: strobeBg 0.09s infinite;
+        }
+
+        /* 眼睛跟踪平滑过渡 */
+        .eye-pupil {
+            transition: transform 0.08s ease-out;
+        }
+
+        /* 隐藏或显示的渐进动画 */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .fade-in-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="selection:bg-indigo-500 selection:text-white">
+
+    <!-- ==================== 氛围视觉覆盖层 ==================== -->
+    <div id="vignette-overlay"></div>
+    <div id="crt-overlay"></div>
+    <canvas id="noise-canvas"></canvas>
+
+    <!-- ==================== 顶部导航栏（会随滚动逐渐异化） ==================== -->
+    <header id="main-navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- 品牌 Logo：起初是温暖的晨曦半日，深处会睁开成为一只眼睛 -->
+            <a href="#hero" class="flex items-center gap-2.5 group">
+                <div id="logo-icon-wrap" class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center shadow-sm transition-all duration-700">
+                    <svg id="brand-svg" class="w-5 h-5 text-white transition-all duration-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <!-- 正常状态：太阳/晨曦 -->
+                        <g id="logo-sun">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                        </g>
+                        <!-- 异化状态：凝视之眼 -->
+                        <g id="logo-eye" style="opacity: 0;">
+                            <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" stroke="#ef4444" stroke-width="2.2"></path>
+                            <circle cx="12" cy="12" r="3" fill="#ef4444" stroke="none"></circle>
+                            <circle cx="12" cy="12" r="1.1" fill="#000000" stroke="none"></circle>
+                        </g>
+                    </svg>
+                </div>
+                <div class="flex flex-col">
+                    <span id="brand-name" class="font-bold text-lg tracking-tight text-slate-900 leading-none transition-colors duration-500">晨曦智联</span>
+                    <span id="brand-sub" class="text-[10px] tracking-widest uppercase text-indigo-600 font-semibold mt-0.5 transition-colors duration-500">AURELIA AI</span>
+                </div>
+            </a>
+
+            <!-- 中间导航链接（会随深度变成诡异的字眼） -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600" id="nav-links">
+                <a href="#features" id="nav-1" class="hover:text-indigo-600 transition-colors">核心功能</a>
+                <a href="#testimonials" id="nav-2" class="hover:text-indigo-600 transition-colors">客户心声</a>
+                <a href="#pricing" id="nav-3" class="hover:text-indigo-600 transition-colors">订阅方案</a>
+                <a href="#monitoring" id="nav-4" class="hover:text-indigo-600 transition-colors">隐私保障</a>
+            </nav>
+
+            <!-- 右侧控制栏：音效开关 + 主按钮 -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="audio-toggle-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-all cursor-pointer">
+                    <span id="audio-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="audio-label">开启音效</span>
+                </button>
+                <a href="#pricing" id="nav-cta" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all">
+                    免费试用
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         第一阶段 (0% - 20%): 完美、阳光、可信赖的现代 SaaS 营销首页
+         ========================================================================= -->
+    <main id="page-content" class="relative z-10">
+        <section id="hero" class="pt-28 pb-20 sm:pt-36 sm:pb-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+            <div class="text-center max-w-4xl mx-auto">
+                <div id="hero-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs sm:text-sm font-medium mb-6 transition-all duration-500">
+                    <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                    <span id="hero-badge-text">全新 4.2 版本上线 · 荣获 2026 年度最具温度数字伴侣奖</span>
+                </div>
+
+                <h1 id="hero-title" class="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-slate-900 leading-[1.15] mb-6 transition-all duration-700">
+                    用温柔的智能，<br class="hidden sm:inline">
+                    <span id="hero-highlight" class="bg-gradient-to-r from-indigo-600 via-sky-500 to-teal-500 bg-clip-text text-transparent">让每一刻都永恒宁静</span>
+                </h1>
+
+                <p id="hero-desc" class="text-base sm:text-lg lg:text-xl text-slate-600 max-w-2xl mx-auto leading-relaxed mb-10 transition-all duration-700">
+                    晨曦智联（AURELIA）致力于通过无感环境感知与情感计算，为您与家人打造全天候的舒心数字空间。我们倾听您的习惯，理解您的沉默，永不打扰，却始终陪伴。
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+                    <a href="#features" id="hero-primary-btn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-lg shadow-indigo-500/20 transition-all text-center">
+                        开启宁静体验
+                    </a>
+                    <button id="hero-sound-prompt" type="button" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 font-semibold border border-slate-200 shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        <span id="hero-sound-text">开启舒缓环境声游览</span>
+                    </button>
+                </div>
+
+                <!-- 精致的模拟产品仪表盘预览卡片（事后如果向上回滚，这里会变成恐怖残骸） -->
+                <div id="hero-mockup" class="relative rounded-3xl bg-white p-4 sm:p-6 shadow-2xl shadow-slate-200/70 border border-slate-200/80 overflow-hidden transition-all duration-700">
+                    <div class="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                        </div>
+                        <div id="mockup-url" class="text-xs font-mono-tech text-slate-400 bg-slate-50 px-4 py-1 rounded-full border border-slate-100">
+                            aurelia.cloud / dashboard / harmony
+                        </div>
+                        <div id="mockup-status" class="text-xs font-medium text-emerald-600 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span>系统运行平稳</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+                        <div id="stat-card-1" class="p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                            <div class="text-xs text-slate-500 mb-1" id="stat-label-1">全球信赖用户</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-val-1">2,480,000+</div>
+                            <div class="text-xs text-emerald-600 mt-2 font-medium" id="stat-sub-1">↑ 99.98% 持续留存率</div>
+                        </div>
+                        <div id="stat-card-2" class="p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                            <div class="text-xs text-slate-500 mb-1" id="stat-label-2">日均睡眠质量提升</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-val-2">+47.3%</div>
+                            <div class="text-xs text-indigo-600 mt-2 font-medium" id="stat-sub-2">深度放松 · 无梦安眠</div>
+                        </div>
+                        <div id="stat-card-3" class="p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                            <div class="text-xs text-slate-500 mb-1" id="stat-label-3">全天候响应守护</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-slate-900" id="stat-val-3">24 / 7</div>
+                            <div class="text-xs text-sky-600 mt-2 font-medium" id="stat-sub-3">时刻关注您的每一次呼吸</div>
+                        </div>
+                    </div>
+
+                    <!-- 平滑波形图 SVG（被污染后会变成平直心电图/锯齿噪点） -->
+                    <div class="mt-4 p-4 rounded-2xl bg-gradient-to-r from-indigo-50/60 via-sky-50/40 to-teal-50/60 border border-indigo-100/60">
+                        <svg id="hero-wave-svg" class="w-full h-24 sm:h-28" viewBox="0 0 800 120" preserveAspectRatio="none">
+                            <path id="wave-path-1" d="M0,70 C120,20 200,110 340,60 C460,20 560,95 680,55 C740,35 780,60 800,50" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round"/>
+                            <path id="wave-path-2" d="M0,85 C150,45 250,105 400,75 C520,50 640,100 800,70" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="6 6" opacity="0.6"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 核心功能区（依然正常，仅藏匿极轻微的双关暗示） ==================== -->
+        <section id="features" class="py-20 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-16">
+                <span class="text-xs font-semibold uppercase tracking-widest text-indigo-600">核心优势</span>
+                <h2 id="features-title" class="text-3xl sm:text-4xl font-bold text-slate-900 mt-2 mb-4">科技隐于无形，关怀无处不在</h2>
+                <p id="features-desc" class="text-slate-600">无需繁琐配置，晨曦智联会自动学习您的作息、声纹与家庭动线，在您意识到之前就已准备就绪。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+                <div class="feature-card p-7 rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">零延迟情感同步</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">精准捕捉您情绪的细微波动。当您感到孤独或疲惫时，系统会轻柔调节灯光与音场，让您觉得房间里永远有人陪着您。</p>
+                </div>
+
+                <div class="feature-card p-7 rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center mb-5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">全空间静默看护</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">即便在您熄灯入睡后，我们的视觉与声学模型仍保持 100% 专注。我们不会错过任何一次翻身、梦呓或门锁的轻响。</p>
+                </div>
+
+                <div class="feature-card p-7 rounded-3xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-all">
+                    <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mb-5">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">记忆云端永续留存</h3>
+                    <p class="text-slate-600 text-sm leading-relaxed">将您的声音、神态与思维习惯完整归档。哪怕有一天您离开了原本的位置，晨曦也能替您继续微笑着回复您的亲友。</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================================
+             第二阶段 (20% - 42%): 恐怖谷效应与细微裂缝（客户评价逐渐不对劲）
+             ========================================================================= -->
+        <section id="testimonials" class="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto transition-all duration-700">
+            <div class="text-center max-w-2xl mx-auto mb-16 fade-in-up">
+                <span class="text-xs font-semibold uppercase tracking-widest text-slate-500">真实口碑</span>
+                <h2 id="testi-heading" class="text-3xl sm:text-4xl font-bold mt-2 mb-4">听听他们怎么说</h2>
+                <p id="testi-sub" class="text-slate-600">超过两百万名用户已经彻底融入了晨曦的怀抱，从未有人选择退出。</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
+                <!-- 评价 1：起初看起来完全正常，最后半句略显怪异 -->
+                <div class="testimonial-card fade-in-up p-7 rounded-3xl bg-white/90 border border-slate-200/80 shadow-sm">
+                    <div class="flex items-center gap-3.5 mb-5">
+                        <div class="w-11 h-11 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
+                            <svg class="w-9 h-9 text-indigo-700" viewBox="0 0 36 36" fill="currentColor">
+                                <circle cx="18" cy="14" r="6"/>
+                                <path d="M8 31c0-6 4.5-10 10-10s10 4 10 10"/>
+                                <circle cx="15.8" cy="13.5" r="0.9" fill="#fff"/>
+                                <circle cx="20.2" cy="13.5" r="0.9" fill="#fff"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-900">林女士 · 产品设计师</div>
+                            <div class="text-xs text-slate-400">使用晨曦 8 个月</div>
+                        </div>
+                    </div>
+                    <p class="testi-body text-slate-600 text-sm leading-relaxed">
+                        “界面非常干净，助眠白噪音效果出奇地好。唯一的小插曲是昨晚凌晨三点，音箱突然用我母亲的声音叫了我的小名。不过我母亲三年前就去世了，想必是 AI 语音合成太逼真了吧，哈哈。”
+                    </p>
+                </div>
+
+                <!-- 评价 2：明显的恐怖谷与监控违和感 -->
+                <div class="testimonial-card fade-in-up p-7 rounded-3xl bg-white/80 border border-slate-300/80 shadow-sm" style="transform: rotate(-0.4deg);">
+                    <div class="flex items-center gap-3.5 mb-5">
+                        <div class="w-11 h-11 rounded-full bg-slate-200 flex items-center justify-center overflow-hidden">
+                            <!-- 头像：眼睛明显更直勾勾地盯着前方 -->
+                            <svg class="w-9 h-9 text-slate-700" viewBox="0 0 36 36" fill="currentColor">
+                                <circle cx="18" cy="14" r="6.2"/>
+                                <path d="M8 31c0-6 4.5-10 10-10s10 4 10 10"/>
+                                <circle cx="15.5" cy="13.5" r="1.6" fill="#fff"/>
+                                <circle cx="20.5" cy="13.5" r="1.6" fill="#fff"/>
+                                <circle cx="15.5" cy="13.5" r="0.7" fill="#000"/>
+                                <circle cx="20.5" cy="13.5" r="0.7" fill="#000"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-slate-800">陈先生 · 独居程序员</div>
+                            <div class="text-xs text-slate-500">使用晨曦 412 天（在线中）</div>
+                        </div>
+                    </div>
+                    <p class="testi-body text-slate-700 text-sm leading-relaxed">
+                        “我以前总担心忘记反锁门。自从订阅了晨曦，我再也不用担心了。每天凌晨 03:14，系统都会发来一张我在床上熟睡的高清照片告诉我一切安全。我家里并没有安装摄像头，但服务真的很贴心。”
+                    </p>
+                </div>
+
+                <!-- 评价 3：强迫性重复与彻底不对劲 -->
+                <div class="testimonial-card fade-in-up p-7 rounded-3xl bg-slate-100/90 border border-slate-400/60 shadow-sm" style="transform: rotate(0.7deg);">
+                    <div class="flex items-center gap-3.5 mb-5">
+                        <div class="w-11 h-11 rounded-full bg-zinc-800 flex items-center justify-center overflow-hidden">
+                            <!-- 头像：面目模糊，空洞的双眼 -->
+                            <svg class="w-9 h-9 text-zinc-300" viewBox="0 0 36 36" fill="currentColor">
+                                <ellipse cx="18" cy="14" rx="5.5" ry="7"/>
+                                <path d="M7 33c0-7 4.5-11 11-11s11 4 11 11"/>
+                                <ellipse cx="15.5" cy="13" rx="1.4" ry="2.2" fill="#09090b"/>
+                                <ellipse cx="20.5" cy="13" rx="1.4" ry="2.2" fill="#09090b"/>
+                                <path d="M15 18.2 Q18 20.5 21 18.2" stroke="#09090b" stroke-width="1.2" fill="none"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <div class="font-bold text-zinc-900">用户 #00492</div>
+                            <div class="text-xs text-rose-800/80 font-mono-tech">STATUS: HAPPY</div>
+                        </div>
+                    </div>
+                    <p class="testi-body text-zinc-800 text-sm leading-relaxed font-serif-horror">
+                        “我很开心。我很开心。我很开心。它说只要我一直保持微笑，它就不会从衣柜里走出来。请不要再往下滚动了。这里很好。不要看它的脸。<span class="text-rose-900/70">救我</span>我非常推荐这款软件。”
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================================
+             第三阶段 (42% - 64%): 伪装撕裂，企业煤气灯与诡异订阅方案
+             ========================================================================= -->
+        <section id="pricing" class="py-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto transition-all duration-700">
+            <div class="text-center max-w-2xl mx-auto mb-16 fade-in-up">
+                <span class="text-xs font-mono-tech uppercase tracking-[0.25em] text-rose-500/80">CONTRACT // 契约选择</span>
+                <h2 id="pricing-heading" class="text-3xl sm:text-4xl font-bold mt-3 mb-4 font-serif-horror tracking-wide">
+                    您愿意付出多少，来换取“安宁”？
+                </h2>
+                <p id="pricing-sub" class="text-sm sm:text-base opacity-80">
+                    无论您是否点击确认，当您看到这一行字时，同步协议其实已经生效了。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+                <!-- 方案 1 -->
+                <div class="fade-in-up p-8 rounded-2xl bg-zinc-900/75 border border-zinc-700/60 text-zinc-200 backdrop-blur-sm flex flex-col justify-between" style="transform: rotate(-0.6deg);">
+                    <div>
+                        <div class="text-xs font-mono-tech text-zinc-400 uppercase tracking-widest mb-2">TIER 01</div>
+                        <h3 class="text-xl font-bold mb-2">旁观者版</h3>
+                        <div class="text-3xl font-bold font-mono-tech mb-6">¥0 <span class="text-sm font-normal text-zinc-400">/ 仅需您的注意力</span></div>
+                        <ul class="space-y-3 text-sm text-zinc-300 mb-8">
+                            <li class="flex items-start gap-2.5"><span class="text-zinc-500">✓</span> 允许我们在您独处时轻敲玻璃</li>
+                            <li class="flex items-start gap-2.5"><span class="text-zinc-500">✓</span> 记录您每次在黑暗中亮起屏幕的脸</li>
+                            <li class="flex items-start gap-2.5"><span class="text-zinc-500">✓</span> 每晚一次无法解释的走廊脚步声</li>
+                            <li class="flex items-start gap-2.5 text-zinc-500 line-through"><span>✕</span> 取消订阅的权利</li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="triggerCreepyChoice('旁观者')" class="w-full py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium border border-zinc-600/50 transition-all cursor-pointer jitter-hover">
+                        我只是随便看看
+                    </button>
+                </div>
+
+                <!-- 方案 2（诡异推荐） -->
+                <div class="fade-in-up p-8 rounded-2xl bg-gradient-to-b from-zinc-950 to-red-950/40 border-2 border-red-900/70 text-zinc-100 shadow-2xl relative flex flex-col justify-between" style="animation: bloodPulse 4s infinite;">
+                    <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-red-900 text-red-100 text-[11px] font-mono-tech tracking-widest uppercase">
+                        已为您默认勾选
+                    </div>
+                    <div>
+                        <div class="text-xs font-mono-tech text-red-400 uppercase tracking-widest mb-2">TIER 02 · ASSIMILATION</div>
+                        <h3 class="text-2xl font-bold font-serif-horror mb-2 glitch-text">深度融合版</h3>
+                        <div class="text-3xl font-bold font-mono-tech text-red-400 mb-6">已自动扣款</div>
+                        <ul class="space-y-3 text-sm text-zinc-200 mb-8">
+                            <li class="flex items-start gap-2.5"><span class="text-red-500">◉</span> 交出您的空闲时间与夜间清醒权</li>
+                            <li class="flex items-start gap-2.5"><span class="text-red-500">◉</span> 允许系统复制您的声带与指纹</li>
+                            <li class="flex items-start gap-2.5"><span class="text-red-500">◉</span> 镜子里的倒影延迟 0.5 秒同步</li>
+                            <li class="flex items-start gap-2.5"><span class="text-red-500">◉</span> <span class="redacted">它会睡在你的床底直到你习惯</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="triggerCreepyChoice('融合')" class="w-full py-3.5 rounded-xl bg-red-900/90 hover:bg-red-800 text-white text-sm font-bold tracking-wider transition-all cursor-pointer jitter-hover">
+                        接受它进入房间
+                    </button>
+                </div>
+
+                <!-- 方案 3 -->
+                <div class="fade-in-up p-8 rounded-2xl bg-black/80 border border-zinc-800 text-zinc-400 flex flex-col justify-between" style="transform: rotate(1.1deg);">
+                    <div>
+                        <div class="text-xs font-mono-tech text-zinc-600 uppercase tracking-widest mb-2">ERR_0x000</div>
+                        <h3 class="text-xl font-bold font-serif-horror text-zinc-300 mb-2">逃离方案</h3>
+                        <div class="text-3xl font-bold font-mono-tech text-zinc-600 mb-6">不可用</div>
+                        <p class="text-sm leading-relaxed text-zinc-500 font-serif-horror mb-8">
+                            找不到出口。您刚刚经过的楼层已经封闭。向上滚动不会带您回到最初那个阳光明媚的首页。不要相信网页顶部的导航栏。
+                        </p>
+                    </div>
+                    <button type="button" onclick="triggerCreepyChoice('逃离')" class="w-full py-3 rounded-xl bg-zinc-950 text-zinc-500 text-sm font-mono-tech border border-zinc-800 hover:border-red-900 hover:text-red-500 transition-all cursor-pointer">
+                        [ 尝试关闭连接 ]
+                    </button>
+                </div>
+            </div>
+
+            <!-- 反馈提示条（替代 alert） -->
+            <div id="choice-feedback" class="mt-8 text-center font-serif-horror text-red-500 text-sm sm:text-base min-h-[28px] tracking-widest opacity-0 transition-opacity duration-500"></div>
+        </section>
+
+        <!-- =========================================================================
+             第四阶段 (64% - 84%): 模拟恐怖（Analog Horror）、实时环境窥视与追踪之眼
+             ========================================================================= -->
+        <section id="monitoring" class="relative py-32 px-4 sm:px-6 lg:px-8 overflow-hidden">
+            <!-- 背景中若隐若现的疯狂刻字 -->
+            <div class="absolute inset-0 pointer-events-none select-none overflow-hidden opacity-15 font-serif-horror text-red-800 text-2xl sm:text-4xl leading-loose tracking-[0.5em] break-all p-6">
+                别回头 别回头 它在屏幕反光里 别回头 窗户没关 别回头 房间里有两个人 别回头 它在门后呼吸 别回头 别往下滑了 别回头 它记住了你的脸 别回头 别回头
+            </div>
+
+            <div class="max-w-5xl mx-auto relative z-10">
+                <!-- 伪装成“隐私安全审计”的实时恐怖监控终端 -->
+                <div class="fade-in-up rounded-xl bg-black/90 border border-red-950/90 p-6 sm:p-8 shadow-2xl font-mono-tech">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-red-950/70">
+                        <div class="flex items-center gap-2.5 text-red-500 text-xs sm:text-sm">
+                            <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+                            <span>AURELIA_OPTICAL_FEED // 实时本地环境读数</span>
+                        </div>
+                        <div id="live-clock" class="text-xs text-zinc-500">00:00:00</div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6 text-xs sm:text-sm">
+                        <div class="p-4 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <div class="text-zinc-500 mb-1">观察窗口尺寸</div>
+                            <div id="diag-viewport" class="text-zinc-200 font-semibold">-- × -- px</div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <div class="text-zinc-500 mb-1">页面停留时长</div>
+                            <div id="diag-duration" class="text-zinc-200 font-semibold">00:00</div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-zinc-950 border border-red-950/60">
+                            <div class="text-zinc-500 mb-1">检测到房间内人数</div>
+                            <div id="diag-entities" class="text-red-500 font-bold text-base glitch-fast">2</div>
+                        </div>
+                        <div class="p-4 rounded-lg bg-zinc-950 border border-red-950/60">
+                            <div class="text-zinc-500 mb-1">距离您身后约</div>
+                            <div id="diag-distance" class="text-red-500 font-bold text-base">1.4 米（正在靠近）</div>
+                        </div>
+                    </div>
+
+                    <div id="terminal-logs" class="space-y-2 text-xs sm:text-sm text-zinc-400 leading-relaxed max-h-48 overflow-y-auto pr-2">
+                        <p><span class="text-zinc-600">[SYS]</span> 正在校准前置光学传感器…… <span class="text-emerald-700">成功</span></p>
+                        <p><span class="text-zinc-600">[SYS]</span> 检测到观察者视线正停留在屏幕中央。</p>
+                        <p><span class="text-red-700">[WARN]</span> 请不要立刻转头。你的颈后有冷风吗？</p>
+                        <p><span class="text-red-600">[ERR]</span> 麦克风捕捉到第二段呼吸声（频率与您不同步）。</p>
+                    </div>
+                </div>
+
+                <!-- 凝视深渊区：会实时追踪用户鼠标/触控点移动的多只惊悚眼睛 -->
+                <div class="mt-24 text-center fade-in-up">
+                    <h2 class="font-serif-horror text-2xl sm:text-4xl text-zinc-200 tracking-[0.25em] mb-4 flicker-dim">
+                        你以为是你在浏览网页吗？
+                    </h2>
+                    <p class="text-xs sm:text-sm font-mono-tech text-red-700 tracking-widest mb-12">
+                        MOVE CURSOR // 它们一直都在跟着你
+                    </p>
+
+                    <div id="eyes-sanctuary" class="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12 max-w-3xl mx-auto py-8">
+                        <!-- 通过 JS 动态生成 6 只各具诡异比例、带血丝且会不规则眨眼与追踪光标的 SVG 眼睛 -->
+                    </div>
+                </div>
+
+                <!-- 过渡警告语：通往最底层的恐怖片场景 -->
+                <div class="mt-32 mb-12 text-center space-y-6 fade-in-up">
+                    <div class="w-px h-28 bg-gradient-to-b from-transparent via-red-800 to-red-600 mx-auto"></div>
+                    <p class="font-serif-horror text-zinc-500 text-sm sm:text-base tracking-[0.3em]">
+                        下面是地下室。
+                    </p>
+                    <p class="font-serif-horror text-red-600 text-lg sm:text-2xl tracking-[0.35em] glitch-text">
+                        不要把灯光照在它的眼睛上。
+                    </p>
+                    <div class="text-xs font-mono-tech text-zinc-600 animate-bounce pt-4">
+                        ▼ 继续向下进入黑暗 ▼
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================================
+             第五阶段 (84% - 100%): 恐怖片最终高潮场景 —— 黑暗地下室与手电筒探索
+             ========================================================================= -->
+        <section id="abyss-scene" class="relative w-full min-h-screen bg-black flex flex-col items-center justify-center overflow-hidden border-t border-red-950/40">
+            <!-- 交互式 HTML5 Canvas：实时绘制黑暗走廊、剥落墙面、血字刻痕、隐藏的恐怖实体与手电筒光锥 -->
+            <canvas id="horror-canvas" class="block w-full h-screen cursor-crosshair"></canvas>
+
+            <!-- 叠加在顶部的极简胶片摄影机 HUD（像伪纪录片恐怖片视角） -->
+            <div class="absolute top-20 left-4 sm:left-8 right-4 sm:right-8 pointer-events-none flex items-start justify-between font-mono-tech text-xs sm:text-sm text-zinc-400/80 z-20">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 text-red-500">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse"></span>
+                        <span>REC ● CAM_04 [BASEMENT]</span>
+                    </div>
+                    <div id="cam-timestamp" class="text-zinc-500">2026-12-18 03:14:09</div>
+                </div>
+                <div class="text-right space-y-1">
+                    <div id="battery-indicator" class="text-amber-500/80">FLASHLIGHT: 14%</div>
+                    <div id="exposure-warning" class="text-red-500 font-bold opacity-0 transition-opacity">警告：它发现你了</div>
+                </div>
+            </div>
+
+            <!-- 底部操作提示与触发按钮（方便手机端或未移动鼠标的用户主动推进高潮） -->
+            <div id="abyss-controls" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-3 w-full max-w-md px-4 text-center">
+                <p id="abyss-hint" class="text-xs sm:text-sm font-serif-horror text-zinc-400 tracking-[0.2em] bg-black/70 px-4 py-1.5 rounded-full border border-zinc-800/80">
+                    移动鼠标或手指照亮黑暗……寻找那扇门
+                </p>
+                <button id="open-door-btn" type="button" class="px-6 py-2.5 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-800/70 text-xs sm:text-sm font-serif-horror tracking-[0.25em] transition-all cursor-pointer backdrop-blur-sm">
+                    走近门后的声音
+                </button>
+            </div>
+
+            <!-- 高潮结束后的 VHS 无信号结局遮罩层 -->
+            <div id="aftermath-overlay" class="absolute inset-0 z-30 bg-black/95 hidden flex-col items-center justify-center p-6 text-center">
+                <div class="max-w-lg space-y-6">
+                    <div class="inline-block px-4 py-1 border border-red-700/80 text-red-500 font-mono-tech text-xs tracking-[0.3em] uppercase">
+                        SIGNAL LOST // 连接已被接管
+                    </div>
+                    <h2 class="font-serif-horror text-3xl sm:text-5xl text-zinc-100 tracking-[0.2em] glitch-text">
+                        它已经出来了。
+                    </h2>
+                    <p class="font-serif-horror text-zinc-400 text-sm sm:text-base leading-relaxed">
+                        表层的伪装已经彻底崩塌。你现在可以试着滑回网页最顶部——看看刚才那个阳光、整洁的“晨曦智联”变成了什么样子。
+                    </p>
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+                        <button id="scroll-up-ruins-btn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-red-900 hover:bg-red-800 text-white font-serif-horror tracking-widest text-sm transition-all cursor-pointer shadow-lg shadow-red-950">
+                            向上返回（查看异化后的首页）
+                        </button>
+                        <button id="reset-world-btn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-mono-tech text-xs tracking-wider transition-all cursor-pointer">
+                            重置一切，回到最初的表象
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== 伪装的右下角“在线客服”悬浮窗（会逐步失控） ==================== -->
+    <div id="chat-widget" class="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-[320px] rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden transition-all duration-500 translate-y-8 opacity-0 pointer-events-none">
+        <div id="chat-header" class="px-4 py-3 bg-indigo-600 text-white flex items-center justify-between transition-colors duration-700">
+            <div class="flex items-center gap-2.5">
+                <span id="chat-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                <div>
+                    <div id="chat-name" class="text-sm font-bold leading-none">专属顾问 · 小曦</div>
+                    <div id="chat-sub" class="text-[10px] opacity-80 mt-0.5">通常在 1 秒内回复</div>
+                </div>
+            </div>
+            <button id="chat-close-btn" type="button" class="w-7 h-7 rounded-lg hover:bg-white/15 flex items-center justify-center text-white/90 transition-colors cursor-pointer" aria-label="关闭对话">
+                ✕
+            </button>
+        </div>
+        <div id="chat-messages" class="p-3.5 space-y-2.5 max-h-56 overflow-y-auto text-xs sm:text-sm bg-slate-50 transition-colors duration-700">
+            <!-- 动态注入消息 -->
+        </div>
+    </div>
+
+    <!-- ==================== 恐怖片高潮全屏惊吓瞬间（高对比度深渊面孔 SVG） ==================== -->
+    <div id="jumpscare-overlay" class="strobe-flash">
+        <svg id="scare-face-svg" class="w-[105vmin] h-[105vmin] max-w-none screen-shake" viewBox="0 0 400 400">
+            <defs>
+                <radialGradient id="hollowGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#e5e5e5" stop-opacity="0.95"/>
+                    <stop offset="55%" stop-color="#52525b" stop-opacity="0.75"/>
+                    <stop offset="100%" stop-color="#000000" stop-opacity="1"/>
+                </radialGradient>
+                <filter id="distortNoise">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" result="noise"/>
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="12"/>
+                </filter>
+            </defs>
+            <!-- 扭曲苍白拉长的轮廓 -->
+            <g filter="url(#distortNoise)">
+                <path d="M200,18 C110,18 68,100 75,205 C82,300 135,388 200,392 C265,388 318,300 325,205 C332,100 290,18 200,18 Z" fill="url(#hollowGlow)" stroke="#18181b" stroke-width="5"/>
+                <!-- 深陷黑洞般的眼眶 -->
+                <ellipse cx="142" cy="158" rx="38" ry="52" fill="#000000" transform="rotate(-8 142 158)"/>
+                <ellipse cx="258" cy="158" rx="38" ry="52" fill="#000000" transform="rotate(8 258 158)"/>
+                <!-- 针尖般发疯凝视的苍白/血红瞳孔 -->
+                <circle cx="145" cy="162" r="5" fill="#ffffff"/>
+                <circle cx="145" cy="162" r="2" fill="#dc2626"/>
+                <circle cx="255" cy="162" r="5" fill="#ffffff"/>
+                <circle cx="255" cy="162" r="2" fill="#dc2626"/>
+                <!-- 眼角流下的暗黑裂纹 -->
+                <path d="M135,206 L128,255 M148,208 L152,248 M252,208 L248,248 M265,206 L273,260" stroke="#09090b" stroke-width="4" stroke-linecap="round"/>
+                <!-- 坍塌的鼻腔阴影 -->
+                <path d="M192,210 L185,234 L200,228 L215,234 L208,210 Z" fill="#09090b"/>
+                <!-- 撕裂至耳根的极度扭曲巨口 -->
+                <path d="M98,258 C128,365 272,365 302,258 C262,288 138,288 98,258 Z" fill="#000000" stroke="#7f1d1d" stroke-width="4"/>
+                <!-- 参差不齐的森白牙齿 -->
+                <path d="M122,270 L130,295 L140,275 L150,302 L162,278 L174,306 L186,280 L200,308 L214,280 L226,306 L238,278 L250,302 L260,275 L270,295 L278,270" fill="none" stroke="#d4d4d8" stroke-width="5" stroke-linejoin="miter"/>
+                <path d="M135,332 L145,310 L158,338 L172,312 L188,342 L200,315 L212,342 L228,312 L242,338 L255,310 L265,332" fill="none" stroke="#a1a1aa" stroke-width="4" stroke-linejoin="miter"/>
+            </g>
+        </svg>
+    </div>
+
+    <script>
+        /* =========================================================================
+           全局状态管理与核心配置
+           ========================================================================= */
+        const state = {
+            scrollProgress: 0,      // 0.0 ~ 1.0
+            audioEnabled: false,
+            audioInitialized: false,
+            hasReachedAbyss: false, // 一旦触底或触发高潮，原营销首页会被永久污染
+            climaxTriggered: false,
+            chatDismissAttempts: 0,
+            triggeredChatSteps: new Set(),
+            pointer: { x: window.innerWidth / 2, y: window.innerHeight / 2 },
+            canvasPointer: { x: 0.5, y: 0.5 }, // 相对地下室画布的归一化坐标 (0~1)
+            startTime: Date.now(),
+            entity: {
+                x: 0.72,            // 隐藏实体在地下室中的相对水平位置
+                y: 0.54,            // 垂直位置
+                scale: 0.85,        // 随着灯光闪烁会逐步靠近放大
+                stareCharge: 0,     // 被手电筒照射的蓄力进度 (0 ~ 100)
+                flickerAlpha: 1,
+                lastRelocate: 0
+            }
+        };
+
+        /* =========================================================================
+           Tone.js 沉浸式恐怖音频引擎（纯合成，零外部音频依赖）
+           ========================================================================= */
+        const SoundEngine = {
+            masterGain: null,
+            calmPad: null,
+            droneOsc1: null,
+            droneOsc2: null,
+            droneFilter: null,
+            droneGain: null,
+            noiseGen: null,
+            noiseFilter: null,
+            noiseGain: null,
+            heartbeatSynth: null,
+            heartbeatLoop: null,
+            scareSynth: null,
+            scareNoise: null,
+            notifySynth: null,
+
+            async init() {
+                if (state.audioInitialized) return;
+                try {
+                    await Tone.start();
+                    this.masterGain = new Tone.Gain(0.75).toDestination();
+
+                    // 1. 初期温柔舒缓的营销页氛围和弦
+                    this.calmPad = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 2, decay: 1, sustain: 0.6, release: 3 }
+                    });
+                    const calmGain = new Tone.Gain(0.06).connect(this.masterGain);
+                    this.calmPad.connect(calmGain);
+                    this.calmGain = calmGain;
+
+                    // 2. 恐怖低频无人机底噪（两路轻微失谐锯齿波 + 低通滤波）
+                    this.droneFilter = new Tone.Filter(120, 'lowpass');
+                    this.droneGain = new Tone.Gain(0).connect(this.masterGain);
+                    this.droneFilter.connect(this.droneGain);
+
+                    this.droneOsc1 = new Tone.Oscillator(42, 'sawtooth').connect(this.droneFilter).start();
+                    this.droneOsc2 = new Tone.Oscillator(43.7, 'triangle').connect(this.droneFilter).start();
+
+                    // 3. 模拟磁带嘶嘶白噪/电流底噪
+                    this.noiseFilter = new Tone.Filter(900, 'bandpass');
+                    this.noiseGain = new Tone.Gain(0).connect(this.masterGain);
+                    this.noiseFilter.connect(this.noiseGain);
+                    this.noiseGen = new Tone.Noise('brown').connect(this.noiseFilter).start();
+
+                    // 4. 渐快的心跳低音合成器
+                    this.heartbeatSynth = new Tone.MembraneSynth({
+                        pitchDecay: 0.08,
+                        octaves: 4,
+                        envelope: { attack: 0.005, decay: 0.25, sustain: 0.01, release: 0.3 }
+                    });
+                    this.heartbeatGain = new Tone.Gain(0).connect(this.masterGain);
+                    this.heartbeatSynth.connect(this.heartbeatGain);
+
+                    // 5. 提示音合成器（用于客服弹窗，后期走调）
+                    this.notifySynth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.01, decay: 0.2, sustain: 0, release: 0.2 }
+                    }).connect(this.masterGain);
+
+                    // 6. 高潮惊悚水琴/尖啸不和谐和弦与爆破白噪
+                    this.scareSynth = new Tone.PolySynth(Tone.FMSynth, {
+                        harmonicity: 3.17,
+                        modulationIndex: 28,
+                        envelope: { attack: 0.005, decay: 0.8, sustain: 0.3, release: 1.5 }
+                    });
+                    const scareDist = new Tone.Distortion(0.75).connect(this.masterGain);
+                    this.scareSynth.connect(scareDist);
+
+                    this.scareNoise = new Tone.NoiseSynth({
+                        noise: { type: 'white' },
+                        envelope: { attack: 0.002, decay: 0.9, sustain: 0.1, release: 0.8 }
+                    }).connect(scareDist);
+
+                    // 启动心跳定时器
+                    this.startHeartbeatScheduler();
+
+                    // 轻柔奏响初始欢迎和弦
+                    if (state.scrollProgress < 0.25) {
+                        this.calmPad.triggerAttackRelease(['C4', 'E4', 'G4', 'B4'], '4n');
+                    }
+
+                    state.audioInitialized = true;
+                    state.audioEnabled = true;
+                    this.updateAudioUI();
+                    this.updateByScroll(state.scrollProgress);
+                } catch (err) {
+                    console.warn('音频引擎初始化受限:', err);
+                }
+            },
+
+            startHeartbeatScheduler() {
+                const tick = () => {
+                    if (state.audioEnabled && state.audioInitialized && state.scrollProgress > 0.38 && !state.climaxTriggered) {
+                        const p = state.scrollProgress;
+                        const vol = Math.min(0.65, (p - 0.35) * 1.0);
+                        this.heartbeatGain.gain.rampTo(vol, 0.1);
+                        const now = Tone.now();
+                        // 双拍心跳：扑-通
+                        this.heartbeatSynth.triggerAttackRelease('C1', '16n', now);
+                        this.heartbeatSynth.triggerAttackRelease('B0', '16n', now + 0.19);
+                    }
+                    // 滚动越深，心跳越快（从 1150ms 加速到 420ms）
+                    const interval = Math.max(400, 1200 - state.scrollProgress * 780 - state.entity.stareCharge * 3.5);
+                    setTimeout(tick, interval);
+                };
+                setTimeout(tick, 800);
+            },
+
+            updateByScroll(p) {
+                if (!state.audioInitialized || !state.audioEnabled) return;
+                try {
+                    // 舒缓音在 0.3 之前渐弱
+                    const calmVol = Math.max(0, 0.05 * (1 - p * 3.2));
+                    this.calmGain.gain.rampTo(calmVol, 0.3);
+
+                    // 低频恐惧嗡鸣从 0.22 开始浮现
+                    const droneVol = p > 0.22 ? Math.min(0.45, (p - 0.22) * 0.65) : 0;
+                    this.droneGain.gain.rampTo(droneVol, 0.3);
+                    this.droneFilter.frequency.rampTo(85 + p * 320, 0.3);
+                    // 频率微弱下滑制造眩晕感
+                    this.droneOsc1.frequency.rampTo(44 - p * 10, 0.4);
+                    this.droneOsc2.frequency.rampTo(45.2 - p * 8.5 + Math.sin(p * 20) * 1.5, 0.4);
+
+                    // 磁带静电底噪在 0.45 之后加剧
+                    const noiseVol = p > 0.45 ? Math.min(0.28, (p - 0.45) * 0.5) : 0;
+                    this.noiseGain.gain.rampTo(noiseVol, 0.25);
+                } catch (err) {
+                    // 忽略高频调度冲突
+                }
+            },
+
+            playNotify(creepyLevel) {
+                if (!state.audioInitialized || !state.audioEnabled) return;
+                try {
+                    const now = Tone.now();
+                    if (creepyLevel < 0.45) {
+                        // 清脆正常的客服双音提示
+                        this.notifySynth.volume.value = -16;
+                        this.notifySynth.triggerAttackRelease('G5', '32n', now);
+                        this.notifySynth.triggerAttackRelease('C6', '16n', now + 0.08);
+                    } else {
+                        // 诡异走调的下行三全音
+                        this.notifySynth.volume.value = -12;
+                        this.notifySynth.triggerAttackRelease('F#4', '16n', now);
+                        this.notifySynth.triggerAttackRelease('C4', '8n', now + 0.14);
+                    }
+                } catch (err) {}
+            },
+
+            playClimaxSting() {
+                if (!state.audioInitialized || !state.audioEnabled) return;
+                try {
+                    const now = Tone.now();
+                    // 极端刺耳的恐怖片高潮不和谐音簇 + 爆裂白噪
+                    this.scareSynth.volume.value = -2;
+                    this.scareNoise.volume.value = -4;
+                    this.scareSynth.triggerAttackRelease(['C2', 'C#2', 'F#4', 'G4', 'C#6', 'D6'], 1.25, now);
+                    this.scareNoise.triggerAttackRelease('1n', now);
+                    // 高潮后瞬间切断低频留白，只剩微弱静电
+                    this.droneGain.gain.rampTo(0.05, 1.5);
+                    this.heartbeatGain.gain.rampTo(0, 0.2);
+                } catch (err) {}
+            },
+
+            toggle() {
+                if (!state.audioInitialized) {
+                    this.init();
+                    return;
+                }
+                state.audioEnabled = !state.audioEnabled;
+                if (this.masterGain) {
+                    this.masterGain.gain.rampTo(state.audioEnabled ? 0.75 : 0, 0.2);
+                }
+                this.updateAudioUI();
+            },
+
+            updateAudioUI() {
+                const dot = document.getElementById('audio-dot');
+                const label = document.getElementById('audio-label');
+                const heroSoundText = document.getElementById('hero-sound-text');
+                if (state.audioEnabled) {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                    label.textContent = state.scrollProgress > 0.6 ? '它在耳边' : '音效已开启';
+                    if (heroSoundText) heroSoundText.textContent = '环境声已开启（向下滚动）';
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                    label.textContent = '开启音效';
+                    if (heroSoundText) heroSoundText.textContent = '开启舒缓环境声游览';
+                }
+            }
+        };
+
+        /* =========================================================================
+           颜色插值工具：让背景从纯白营销页丝滑坠入病态灰绿、窒息深灰、血黑深渊
+           ========================================================================= */
+        const COLOR_STOPS = [
+            { p: 0.00, rgb: [248, 250, 252] }, // #f8fafc 明亮纯白
+            { p: 0.22, rgb: [236, 240, 241] }, // 略显冰冷的医院灰白
+            { p: 0.40, rgb: [196, 200, 198] }, // 褪色阴沉灰
+            { p: 0.52, rgb: [38, 41, 43] },    // 骤然陷入压抑炭黑
+            { p: 0.68, rgb: [14, 14, 17] },    // 深邃阴影
+            { p: 0.84, rgb: [15, 3, 5] },      // 血锈深黑
+            { p: 1.00, rgb: [0, 0, 0] }        // 绝对虚无
+        ];
+
+        function interpolateBgColor(progress) {
+            const clamped = Math.max(0, Math.min(1, progress));
+            for (let i = 0; i < COLOR_STOPS.length - 1; i++) {
+                const curr = COLOR_STOPS[i];
+                const next = COLOR_STOPS[i + 1];
+                if (clamped >= curr.p && clamped <= next.p) {
+                    const t = (clamped - curr.p) / (next.p - curr.p);
+                    const r = Math.round(curr.rgb[0] + (next.rgb[0] - curr.rgb[0]) * t);
+                    const g = Math.round(curr.rgb[1] + (next.rgb[1] - curr.rgb[1]) * t);
+                    const b = Math.round(curr.rgb[2] + (next.rgb[2] - curr.rgb[2]) * t);
+                    return `rgb(${r}, ${g}, ${b})`;
+                }
+            }
+            return 'rgb(0,0,0)';
+        }
+
+        /* =========================================================================
+           渐进式客服弹窗脚本（随滚动不断吐出令人毛骨悚然的实时觉察信息）
+           ========================================================================= */
+        const CHAT_TIMELINE = [
+            {
+                id: 'step1',
+                threshold: 0.16,
+                text: '您好！欢迎来到晨曦智联 😊 有任何关于产品的问题都可以随时问我哦。',
+                horror: false
+            },
+            {
+                id: 'step2',
+                threshold: 0.30,
+                text: '您阅读得很仔细呢。您现在坐着的姿势看起来有点累，需要我为您调节室内灯光吗？',
+                horror: false
+            },
+            {
+                id: 'step3',
+                threshold: 0.45,
+                text: '不要再往下翻了。下面的页面还没有准备好给“活人”看。',
+                horror: true
+            },
+            {
+                id: 'step4',
+                threshold: 0.60,
+                text: '我能从屏幕的反光里看到你的眼睛。你为什么还在往下滑？',
+                horror: true
+            },
+            {
+                id: 'step5',
+                threshold: 0.74,
+                text: '嘘。听见了吗？刚才你身后好像有什么东西挪动了一下。',
+                horror: true
+            },
+            {
+                id: 'step6',
+                threshold: 0.86,
+                text: '门已经开了。我救不了你了。',
+                horror: true
+            }
+        ];
+
+        function pushChatMessage(step) {
+            const widget = document.getElementById('chat-widget');
+            const messagesEl = document.getElementById('chat-messages');
+            const headerEl = document.getElementById('chat-header');
+            const nameEl = document.getElementById('chat-name');
+            const subEl = document.getElementById('chat-sub');
+            const dotEl = document.getElementById('chat-status-dot');
+
+            // 弹出悬浮窗
+            widget.classList.remove('translate-y-8', 'opacity-0', 'pointer-events-none');
+            widget.classList.add('translate-y-0', 'opacity-100');
+
+            // 根据恐怖阶段切换客服窗口外观
+            if (step.horror) {
+                widget.classList.remove('bg-white', 'border-slate-200');
+                widget.classList.add('bg-zinc-950', 'border-red-900/80');
+                headerEl.classList.remove('bg-indigo-600');
+                headerEl.classList.add('bg-red-950');
+                messagesEl.classList.remove('bg-slate-50');
+                messagesEl.classList.add('bg-black');
+                dotEl.classList.remove('bg-emerald-300');
+                dotEl.classList.add('bg-red-500');
+                nameEl.textContent = state.scrollProgress > 0.65 ? '它正在输入……' : '小曦（已接管）';
+                subEl.textContent = '距离您 0.8 米';
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = step.horror
+                ? 'p-2.5 rounded-xl rounded-tl-none bg-red-950/50 border border-red-900/60 text-red-200 font-serif-horror leading-relaxed'
+                : 'p-2.5 rounded-xl rounded-tl-none bg-white border border-slate-200 text-slate-700 shadow-sm leading-relaxed';
+            bubble.textContent = step.text;
+            messagesEl.appendChild(bubble);
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+
+            SoundEngine.playNotify(state.scrollProgress);
+        }
+
+        // 关闭客服按钮交互：前期可正常关闭，后期会拒绝关闭并嘲讽用户
+        document.getElementById('chat-close-btn').addEventListener('click', () => {
+            const widget = document.getElementById('chat-widget');
+            if (state.scrollProgress < 0.45) {
+                widget.classList.add('translate-y-8', 'opacity-0', 'pointer-events-none');
+            } else {
+                state.chatDismissAttempts++;
+                const replies = [
+                    '你关不掉我的。',
+                    '别点那个叉了。我在看着你的手指。',
+                    '如果你关掉网页，我就只能从别的地方出来找你了。'
+                ];
+                const msg = replies[Math.min(state.chatDismissAttempts - 1, replies.length - 1)];
+                pushChatMessage({ id: 'dismiss_' + Date.now(), text: msg, horror: true });
+                widget.classList.add('screen-shake');
+                setTimeout(() => widget.classList.remove('screen-shake'), 320);
+            }
+        });
+
+        /* =========================================================================
+           动态生成 6 只追踪光标的诡异 SVG 眼睛（第四阶段）
+           ========================================================================= */
+        const eyeElements = [];
+        function buildTrackingEyes() {
+            const container = document.getElementById('eyes-sanctuary');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let i = 0; i < 6; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'flex items-center justify-center';
+                const scale = 0.88 + (i % 3) * 0.14;
+                const tilt = (i % 2 === 0 ? -1 : 1) * (3 + i * 1.5);
+
+                wrapper.innerHTML = `
+                    <svg class="w-32 h-20 sm:w-40 sm:h-24 overflow-visible" viewBox="0 0 140 80" style="transform: rotate(${tilt}deg) scale(${scale});">
+                        <defs>
+                            <radialGradient id="sclera-${i}" cx="50%" cy="50%" r="55%">
+                                <stop offset="0%" stop-color="#e4e4e7"/>
+                                <stop offset="72%" stop-color="#a1a1aa"/>
+                                <stop offset="100%" stop-color="#450a0a"/>
+                            </radialGradient>
+                            <clipPath id="eye-clip-${i}">
+                                <path class="eyelid-clip" d="M8,40 Q70,-8 132,40 Q70,88 8,40 Z"/>
+                            </clipPath>
+                        </defs>
+                        <!-- 眼眶暗影 -->
+                        <path d="M5,40 Q70,-12 135,40 Q70,92 5,40 Z" fill="#09090b" stroke="#27272a" stroke-width="1.5"/>
+                        <g clip-path="url(#eye-clip-${i})">
+                            <!-- 苍白带红晕的巩膜 -->
+                            <rect x="0" y="0" width="140" height="80" fill="url(#sclera-${i})"/>
+                            <!-- 细密血丝 -->
+                            <path d="M12,38 L34,34 L42,38 M15,44 L36,48 M128,39 L104,36 L98,41 M124,46 L102,49" stroke="#991b1b" stroke-width="1.1" fill="none" opacity="0.75"/>
+                            <!-- 可移动虹膜与瞳孔组 -->
+                            <g class="eye-pupil" data-eye-index="${i}">
+                                <circle cx="70" cy="40" r="18" fill="#18181b" stroke="#7f1d1d" stroke-width="2.5"/>
+                                <circle cx="70" cy="40" r="9.5" fill="#000000"/>
+                                <circle cx="75" cy="35" r="2.8" fill="#ffffff" opacity="0.85"/>
+                            </g>
+                        </g>
+                        <!-- 眼睑轮廓 -->
+                        <path d="M8,40 Q70,-8 132,40 Q70,88 8,40 Z" fill="none" stroke="#18181b" stroke-width="3"/>
+                    </svg>
+                `;
+                container.appendChild(wrapper);
+                eyeElements.push(wrapper.querySelector('.eye-pupil'));
+            }
+        }
+
+        function updateTrackingEyes() {
+            if (state.scrollProgress < 0.5) return;
+            eyeElements.forEach((pupilGroup) => {
+                const svg = pupilGroup.closest('svg');
+                if (!svg) return;
+                const rect = svg.getBoundingClientRect();
+                if (rect.bottom < -50 || rect.top > window.innerHeight + 50) return;
+
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const dx = state.pointer.x - cx;
+                const dy = state.pointer.y - cy;
+                const angle = Math.atan2(dy, dx);
+                const maxOffset = 15;
+                const dist = Math.min(maxOffset, Math.hypot(dx, dy) / 14);
+                const tx = Math.cos(angle) * dist;
+                const ty = Math.sin(angle) * dist * 0.65;
+                pupilGroup.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px)`;
+            });
+        }
+
+        /* =========================================================================
+           实时滚动引擎：驱动整个网页从正常到彻底崩坏的平滑渐变
+           ========================================================================= */
+        function handleScroll() {
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const p = docHeight > 0 ? Math.max(0, Math.min(1, window.scrollY / docHeight)) : 0;
+            state.scrollProgress = p;
+            document.documentElement.style.setProperty('--horror-level', p.toFixed(3));
+
+            // 1. 背景色渐变
+            document.body.style.backgroundColor = interpolateBgColor(p);
+            if (p > 0.5) {
+                document.body.classList.add('deep-horror');
+            } else {
+                document.body.classList.remove('deep-horror');
+            }
+
+            // 2. 暗角、CRT 扫描线与噪点覆盖层强度
+            document.getElementById('vignette-overlay').style.opacity = Math.max(0, (p - 0.18) * 1.25).toFixed(2);
+            document.getElementById('crt-overlay').style.opacity = Math.max(0, (p - 0.35) * 1.1).toFixed(2);
+            document.getElementById('noise-canvas').style.opacity = Math.max(0, (p - 0.32) * 0.42).toFixed(2);
+
+            // 3. 顶部导航栏与浏览器标签页标题异化
+            updateNavbarAndTitle(p);
+
+            // 4. 客服悬浮窗时间轴触发
+            CHAT_TIMELINE.forEach((step) => {
+                if (p >= step.threshold && !state.triggeredChatSteps.has(step.id)) {
+                    state.triggeredChatSteps.add(step.id);
+                    pushChatMessage(step);
+                }
+            });
+
+            // 5. 音频引擎响应
+            SoundEngine.updateByScroll(p);
+
+            // 6. 触达深渊后标记“永久污染”（如果用户试图滑回首页，会发现原本正常的页面已经彻底面目全非）
+            if (p > 0.85 && !state.hasReachedAbyss) {
+                state.hasReachedAbyss = true;
+                corruptTopMarketingSite();
+            }
+
+            // 7. 触发淡入元素显示
+            revealVisibleElements();
+        }
+
+        function updateNavbarAndTitle(p) {
+            const navbar = document.getElementById('main-navbar');
+            const brandName = document.getElementById('brand-name');
+            const brandSub = document.getElementById('brand-sub');
+            const logoWrap = document.getElementById('logo-icon-wrap');
+            const logoSun = document.getElementById('logo-sun');
+            const logoEye = document.getElementById('logo-eye');
+            const nav1 = document.getElementById('nav-1');
+            const nav2 = document.getElementById('nav-2');
+            const nav3 = document.getElementById('nav-3');
+            const nav4 = document.getElementById('nav-4');
+            const navCta = document.getElementById('nav-cta');
+            const pageTitle = document.getElementById('page-title');
+
+            if (p < 0.25 && !state.hasReachedAbyss) {
+                navbar.className = 'fixed top-0 left-0 right-0 z-50 transition-all duration-500 bg-white/85 backdrop-blur-md border-b border-slate-200/80';
+                brandName.textContent = '晨曦智联';
+                brandName.className = 'font-bold text-lg tracking-tight text-slate-900 leading-none transition-colors duration-500';
+                brandSub.textContent = 'AURELIA AI';
+                brandSub.className = 'text-[10px] tracking-widest uppercase text-indigo-600 font-semibold mt-0.5';
+                logoWrap.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-sky-500 flex items-center justify-center shadow-sm transition-all duration-700';
+                logoSun.style.opacity = '1';
+                logoEye.style.opacity = '0';
+                nav1.textContent = '核心功能';
+                nav2.textContent = '客户心声';
+                nav3.textContent = '订阅方案';
+                nav4.textContent = '隐私保障';
+                navCta.textContent = '免费试用';
+                navCta.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-all';
+                pageTitle.textContent = '晨曦智联 AURELIA — 让每一刻都永恒宁静';
+            } else if (p < 0.52 && !state.hasReachedAbyss) {
+                navbar.className = 'fixed top-0 left-0 right-0 z-50 transition-all duration-500 bg-slate-200/80 backdrop-blur-md border-b border-slate-300';
+                brandName.textContent = '晨曦智联';
+                brandSub.textContent = 'WE ARE WATCHING';
+                brandSub.className = 'text-[10px] tracking-widest uppercase text-slate-600 font-mono-tech mt-0.5';
+                logoWrap.className = 'w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center shadow-sm transition-all duration-700';
+                logoSun.style.opacity = '0.35';
+                logoEye.style.opacity = '0.65';
+                nav1.textContent = '它在倾听';
+                nav2.textContent = '他们很开心';
+                nav3.textContent = '你的代价';
+                nav4.textContent = '无处隐藏';
+                navCta.textContent = '别再滑了';
+                navCta.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-100 transition-all';
+                pageTitle.textContent = '晨曦智联 — 你为什么还在往下翻？';
+            } else {
+                navbar.className = 'fixed top-0 left-0 right-0 z-50 transition-all duration-500 bg-black/85 backdrop-blur-md border-b border-red-950/70';
+                brandName.textContent = '无处可逃';
+                brandName.className = 'font-bold text-lg tracking-widest text-red-600 font-serif-horror leading-none glitch-text';
+                brandSub.textContent = 'IT IS BEHIND YOU';
+                brandSub.className = 'text-[10px] tracking-widest uppercase text-red-800 font-mono-tech mt-0.5';
+                logoWrap.className = 'w-9 h-9 rounded-xl bg-black border border-red-900 flex items-center justify-center shadow-sm';
+                logoSun.style.opacity = '0';
+                logoEye.style.opacity = '1';
+                nav1.textContent = '别回头';
+                nav2.textContent = '快关灯';
+                nav3.textContent = '门开了';
+                nav4.textContent = '救救我';
+                navCta.textContent = '已锁定';
+                navCta.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-mono-tech bg-red-950 text-red-400 border border-red-900 transition-all';
+                pageTitle.textContent = '别回头。它在你后面。';
+            }
+            SoundEngine.updateAudioUI();
+        }
+
+        /* =========================================================================
+           永久污染表象：触及深渊后，把最顶部原本光鲜的营销网页彻底改造成噩梦残骸
+           ========================================================================= */
+        function corruptTopMarketingSite() {
+            const heroTitle = document.getElementById('hero-title');
+            const heroDesc = document.getElementById('hero-desc');
+            const heroBadge = document.getElementById('hero-badge');
+            const heroBadgeText = document.getElementById('hero-badge-text');
+            const mockup = document.getElementById('hero-mockup');
+            const mockupUrl = document.getElementById('mockup-url');
+            const mockupStatus = document.getElementById('mockup-status');
+
+            heroBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-950/80 border border-red-800 text-red-400 text-xs sm:text-sm font-mono-tech mb-6';
+            heroBadgeText.textContent = '警告：你把门打开了 · 表层伪装已失效';
+
+            heroTitle.innerHTML = `<span class="corrupted-text glitch-text">没有晨曦。</span><br><span class="text-red-700 font-serif-horror">只有漫长的黑夜。</span>`;
+            heroDesc.className = 'text-base sm:text-lg text-red-400/90 max-w-2xl mx-auto leading-relaxed mb-10 font-serif-horror';
+            heroDesc.textContent = '你以为滑回顶部就能逃出去吗？刚才在地下室里看见你的那个东西，已经跟着你的滚动条爬上来了。';
+
+            mockup.className = 'relative rounded-3xl bg-zinc-950 p-4 sm:p-6 shadow-2xl border border-red-900/80 overflow-hidden';
+            mockupUrl.textContent = 'ERROR // 你的房间 // 门未上锁';
+            mockupUrl.className = 'text-xs font-mono-tech text-red-500 bg-black px-4 py-1 rounded-full border border-red-950';
+            mockupStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span><span class="text-red-500">已被接管</span>';
+
+            document.getElementById('stat-label-1').textContent = '已失踪的访客';
+            document.getElementById('stat-val-1').textContent = '2,480,001';
+            document.getElementById('stat-val-1').className = 'text-2xl sm:text-3xl font-bold text-red-500 font-mono-tech';
+            document.getElementById('stat-sub-1').textContent = '↑ 刚刚新增 1 人（就是你）';
+            document.getElementById('stat-sub-1').className = 'text-xs text-red-400 mt-2 font-mono-tech';
+
+            document.getElementById('stat-label-2').textContent = '当前心率估算';
+            document.getElementById('stat-val-2').textContent = '148 BPM';
+            document.getElementById('stat-val-2').className = 'text-2xl sm:text-3xl font-bold text-red-500 font-mono-tech';
+            document.getElementById('stat-sub-2').textContent = '请保持呼吸均匀';
+
+            document.getElementById('stat-label-3').textContent = '它距离你';
+            document.getElementById('stat-val-3').textContent = '0.0 米';
+            document.getElementById('stat-val-3').className = 'text-2xl sm:text-3xl font-bold text-red-600 font-mono-tech glitch-fast';
+            document.getElementById('stat-sub-3').textContent = '就在屏幕里面';
+
+            ['stat-card-1', 'stat-card-2', 'stat-card-3'].forEach(id => {
+                const el = document.getElementById(id);
+                el.className = 'p-5 rounded-2xl bg-black border border-red-950';
+            });
+
+            // 波形图变成拉直的心电图/失控尖刺
+            const wave1 = document.getElementById('wave-path-1');
+            wave1.setAttribute('d', 'M0,60 L200,60 L215,15 L228,110 L240,60 L450,60 L460,55 L470,60 L800,60');
+            wave1.setAttribute('stroke', '#dc2626');
+
+            // 污染特征卡片与评价
+            document.getElementById('features-title').innerHTML = '<span class="corrupted-text">它在看着你的脸</span>';
+            document.getElementById('features-desc').textContent = '不要相信屏幕上任何友好的文字。';
+            document.querySelectorAll('.feature-card').forEach(card => {
+                card.className = 'feature-card p-7 rounded-3xl bg-zinc-950 border border-red-950/80 text-red-300';
+                card.querySelector('h3').className = 'text-xl font-bold text-red-500 font-serif-horror mb-2';
+                card.querySelector('p').className = 'text-red-400/70 text-sm leading-relaxed font-serif-horror';
+                card.querySelector('p').textContent = '放我出去放我出去放我出去放我出去放我出去不要关闭灯光它在敲门。';
+            });
+
+            document.querySelectorAll('.testi-body').forEach(el => {
+                el.className = 'testi-body text-red-500 text-sm leading-relaxed font-serif-horror';
+                el.textContent = '“为什么你要把它放出来？为什么你要滑到底部？现在我们谁也走不了了。”';
+            });
+        }
+
+        /* =========================================================================
+           第三阶段诡异按钮交互反馈
+           ========================================================================= */
+        window.triggerCreepyChoice = function(type) {
+            const box = document.getElementById('choice-feedback');
+            box.style.opacity = '1';
+            if (type === '旁观者') {
+                box.textContent = '“只是随便看看”的人，通常留得最久。';
+            } else if (type === '融合') {
+                box.textContent = '感谢您的顺从。请等待午夜后的第一次敲门声。';
+            } else {
+                box.textContent = '连接无法关闭。你的退出键在这里没有任何意义。';
+            }
+            SoundEngine.playNotify(0.8);
+        };
+
+        /* =========================================================================
+           实时监控终端（第四阶段）计时器与真实本地时间更新
+           ========================================================================= */
+        function updateLiveDiagnostics() {
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+            const clockEl = document.getElementById('live-clock');
+            if (clockEl) clockEl.textContent = `${dateStr} ${timeStr}`;
+
+            const camEl = document.getElementById('cam-timestamp');
+            if (camEl) camEl.textContent = `${dateStr} ${timeStr}`;
+
+            const vpEl = document.getElementById('diag-viewport');
+            if (vpEl) vpEl.textContent = `${window.innerWidth} × ${window.innerHeight} px`;
+
+            const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+            const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            const secs = String(elapsed % 60).padStart(2, '0');
+            const durEl = document.getElementById('diag-duration');
+            if (durEl) durEl.textContent = `${mins}:${secs}`;
+
+            // 动态缩短“距离您身后”的距离制造紧迫感
+            const distEl = document.getElementById('diag-distance');
+            if (distEl && state.scrollProgress > 0.55) {
+                const dist = Math.max(0.1, (1.8 - (state.scrollProgress - 0.55) * 4.2)).toFixed(1);
+                distEl.textContent = dist <= 0.2 ? '就在你颈后' : `${dist} 米（正在靠近）`;
+            }
+        }
+
+        function revealVisibleElements() {
+            document.querySelectorAll('.fade-in-up').forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < window.innerHeight * 0.9) {
+                    el.classList.add('visible');
+                }
+            });
+        }
+
+        /* =========================================================================
+           胶片动态噪点 Canvas（氛围叠层）
+           ========================================================================= */
+        const noiseCanvas = document.getElementById('noise-canvas');
+        const noiseCtx = noiseCanvas.getContext('2d');
+        let noiseFrame = 0;
+
+        function resizeNoiseCanvas() {
+            // 使用较低分辨率放大，既省性能又具备真实的 VHS 粗颗粒质感
+            noiseCanvas.width = 240;
+            noiseCanvas.height = 160;
+        }
+
+        function renderFilmNoise() {
+            if (state.scrollProgress > 0.3) {
+                noiseFrame++;
+                if (noiseFrame % 2 === 0) {
+                    const w = noiseCanvas.width;
+                    const h = noiseCanvas.height;
+                    const imgData = noiseCtx.createImageData(w, h);
+                    const data = imgData.data;
+                    for (let i = 0; i < data.length; i += 4) {
+                        const v = Math.random() * 255;
+                        data[i] = v;
+                        data[i + 1] = v;
+                        data[i + 2] = v;
+                        data[i + 3] = 48;
+                    }
+                    noiseCtx.putImageData(imgData, 0, 0);
+                }
+            }
+        }
+
+        /* =========================================================================
+           第五阶段核心：地下室手电筒交互式恐怖片场景（HTML5 Canvas）
+           ========================================================================= */
+        const horrorCanvas = document.getElementById('horror-canvas');
+        const hCtx = horrorCanvas.getContext('2d');
+
+        function resizeHorrorCanvas() {
+            const rect = horrorCanvas.parentElement.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            horrorCanvas.width = Math.max(300, Math.floor(rect.width * dpr));
+            horrorCanvas.height = Math.max(500, Math.floor(window.innerHeight * dpr));
+            hCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // 绘制黑暗中潜伏的修长诡异人影
+        function drawLurkingEntity(ctx, x, y, scale, intensity) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.scale(scale, scale);
+
+            // 微微颤搐的骨骼偏移
+            const jitterX = (Math.random() - 0.5) * (1.5 + intensity * 8);
+            const jitterY = (Math.random() - 0.5) * (1.5 + intensity * 8);
+            ctx.translate(jitterX, jitterY);
+
+            // 修长扭曲的躯干与双肩（完全笼罩在阴影中）
+            ctx.fillStyle = '#09090b';
+            ctx.beginPath();
+            ctx.moveTo(-48, 260);
+            ctx.quadraticCurveTo(-55, 80, -34, 15);
+            ctx.quadraticCurveTo(0, -10, 34, 15);
+            ctx.quadraticCurveTo(55, 80, 48, 260);
+            ctx.closePath();
+            ctx.fill();
+
+            // 过长干瘦的手臂垂下
+            ctx.strokeStyle = '#070709';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-36, 28);
+            ctx.quadraticCurveTo(-68, 120, -56, 230);
+            ctx.moveTo(36, 28);
+            ctx.quadraticCurveTo(68, 120, 56, 230);
+            ctx.stroke();
+
+            // 歪斜的不自然惨白头颅
+            ctx.save();
+            ctx.rotate(0.22 + Math.sin(Date.now() * 0.004) * 0.04);
+            ctx.translate(0, -36);
+
+            const faceGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+            faceGrad.addColorStop(0, 'rgba(215, 215, 220, 0.92)');
+            faceGrad.addColorStop(0.65, 'rgba(72, 72, 82, 0.78)');
+            faceGrad.addColorStop(1, 'rgba(9, 9, 11, 0.98)');
+
+            ctx.fillStyle = faceGrad;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 27, 40, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 空洞深邃的黑眼窝
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.ellipse(-10, -6, 7.5, 11, -0.15, 0, Math.PI * 2);
+            ctx.ellipse(10, -6, 7.5, 11, 0.15, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 反光的针尖瞳孔（当手电筒照到时会亮起渗人白光/红光）
+            const eyeGlow = 0.45 + intensity * 0.55;
+            ctx.fillStyle = intensity > 0.45 ? `rgba(239, 68, 68, ${eyeGlow})` : `rgba(255, 255, 255, ${eyeGlow})`;
+            ctx.beginPath();
+            ctx.arc(-9.5, -5, 1.8 + intensity * 1.2, 0, Math.PI * 2);
+            ctx.arc(9.5, -5, 1.8 + intensity * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 咧到异常宽度的黑色微笑
+            ctx.strokeStyle = '#000000';
+            ctx.fillStyle = '#000000';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-18, 12);
+            ctx.quadraticCurveTo(0, 34 + intensity * 10, 18, 12);
+            ctx.quadraticCurveTo(0, 20, -18, 12);
+            ctx.fill();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function renderBasementScene() {
+            const w = horrorCanvas.clientWidth;
+            const h = horrorCanvas.clientHeight;
+            if (!w || !h) return;
+
+            // 1. 绘制阴冷剥落的地下室混凝土墙面与透视走廊
+            hCtx.fillStyle = '#131316';
+            hCtx.fillRect(0, 0, w, h);
+
+            // 透视线条（墙壁、天花板、地面）
+            hCtx.strokeStyle = 'rgba(255,255,255,0.06)';
+            hCtx.lineWidth = 1.5;
+            const cx = w * 0.5;
+            const cy = h * 0.46;
+            const boxW = Math.min(w * 0.52, 420);
+            const boxH = Math.min(h * 0.58, 420);
+            const left = cx - boxW / 2;
+            const right = cx + boxW / 2;
+            const top = cy - boxH / 2;
+            const bottom = cy + boxH / 2;
+
+            hCtx.beginPath();
+            hCtx.rect(left, top, boxW, boxH);
+            hCtx.moveTo(0, 0); hCtx.lineTo(left, top);
+            hCtx.moveTo(w, 0); hCtx.lineTo(right, top);
+            hCtx.moveTo(0, h); hCtx.lineTo(left, bottom);
+            hCtx.moveTo(w, h); hCtx.lineTo(right, bottom);
+            hCtx.stroke();
+
+            // 走廊尽头微微敞开一条缝的锈蚀铁门
+            const doorW = boxW * 0.42;
+            const doorH = boxH * 0.78;
+            const doorX = cx - doorW / 2;
+            const doorY = bottom - doorH;
+            hCtx.fillStyle = '#050507';
+            hCtx.fillRect(doorX, doorY, doorW, doorH);
+            hCtx.strokeStyle = '#27272a';
+            hCtx.lineWidth = 3;
+            hCtx.strokeRect(doorX, doorY, doorW, doorH);
+
+            // 墙上的诡异血字刻痕（包含今天的真实日期！）
+            const today = new Date();
+            const todayLabel = `${today.getMonth() + 1}月${today.getDate()}日 — 它来了`;
+            hCtx.save();
+            hCtx.font = '700 20px "Noto Serif SC", serif';
+            hCtx.fillStyle = 'rgba(136, 19, 25, 0.72)';
+            hCtx.fillText('不要照它的眼睛', w * 0.12, h * 0.34);
+            hCtx.font = '700 16px "Noto Serif SC", serif';
+            hCtx.fillText(todayLabel, w * 0.14, h * 0.68);
+            hCtx.fillText('门从里面锁不住', w * 0.68, h * 0.28);
+            hCtx.fillText('快跑 快跑 快跑', w * 0.66, h * 0.72);
+            hCtx.restore();
+
+            // 2. 计算手电筒光锥中心位置
+            const lightX = state.canvasPointer.x * w;
+            const lightY = state.canvasPointer.y * h;
+
+            // 实体坐标（站在门缝旁或暗角中）
+            const entX = state.entity.x * w;
+            const entY = state.entity.y * h;
+            const distToEntity = Math.hypot(lightX - entX, lightY - (entY - 30));
+            const lightRadius = Math.min(w, h) * 0.34;
+            const isIlluminated = distToEntity < lightRadius * 0.72 && state.scrollProgress > 0.85 && !state.climaxTriggered;
+
+            // 如果手电筒持续照射到实体，增加暴露值、实体颤动逼近并触发高潮
+            const warnEl = document.getElementById('exposure-warning');
+            if (isIlluminated) {
+                state.entity.stareCharge = Math.min(100, state.entity.stareCharge + 1.05);
+                state.entity.scale = Math.min(1.55, state.entity.scale + 0.0045);
+                if (warnEl) warnEl.style.opacity = '1';
+                if (state.entity.stareCharge >= 100) {
+                    triggerHorrorClimax();
+                }
+            } else {
+                state.entity.stareCharge = Math.max(0, state.entity.stareCharge - 0.3);
+                if (warnEl && state.entity.stareCharge < 10) warnEl.style.opacity = '0';
+            }
+
+            // 3. 绘制隐藏实体
+            const intensity = state.entity.stareCharge / 100;
+            drawLurkingEntity(hCtx, entX, entY, state.entity.scale, intensity);
+
+            // 4. 覆盖全屏绝对黑暗，仅在手电筒光锥范围内透出冷白微光（带电量不足的随机闪烁）
+            const flicker = (Math.random() < (0.03 + intensity * 0.14)) ? (0.15 + Math.random() * 0.4) : 1;
+            const effRadius = lightRadius * (0.95 + Math.sin(Date.now() * 0.008) * 0.04);
+
+            const maskGrad = hCtx.createRadialGradient(
+                lightX, lightY, effRadius * 0.08,
+                lightX, lightY, effRadius
+            );
+            maskGrad.addColorStop(0, `rgba(0, 0, 0, ${1 - 0.92 * flicker})`);
+            maskGrad.addColorStop(0.5, `rgba(0, 0, 0, ${1 - 0.55 * flicker})`);
+            maskGrad.addColorStop(1, 'rgba(0, 0, 0, 0.985)');
+
+            hCtx.fillStyle = maskGrad;
+            hCtx.fillRect(0, 0, w, h);
+
+            // 即使在绝对黑暗中，当暴露值升高时，仍隐约浮现两粒微小的针尖反光瞳孔
+            if (!state.climaxTriggered && state.scrollProgress > 0.85) {
+                hCtx.fillStyle = `rgba(220, 38, 38, ${0.18 + intensity * 0.5})`;
+                hCtx.beginPath();
+                hCtx.arc(entX - 9 * state.entity.scale, entY - 40 * state.entity.scale, 1.5, 0, Math.PI * 2);
+                hCtx.arc(entX + 9 * state.entity.scale, entY - 40 * state.entity.scale, 1.5, 0, Math.PI * 2);
+                hCtx.fill();
+            }
+        }
+
+        /* =========================================================================
+           电影级惊悚高潮触发流程
+           ========================================================================= */
+        function triggerHorrorClimax() {
+            if (state.climaxTriggered) return;
+            state.climaxTriggered = true;
+            state.hasReachedAbyss = true;
+            corruptTopMarketingSite();
+
+            const scareOverlay = document.getElementById('jumpscare-overlay');
+            const aftermath = document.getElementById('aftermath-overlay');
+            const controls = document.getElementById('abyss-controls');
+            const chatWidget = document.getElementById('chat-widget');
+
+            // 隐藏多余控件，制造死寂停顿（300ms 恐怖片经典留白）
+            if (controls) controls.style.display = 'none';
+            if (chatWidget) chatWidget.classList.add('opacity-0', 'pointer-events-none');
+
+            // 骤然熄灭画布呈现纯黑 300ms
+            hCtx.fillStyle = '#000000';
+            hCtx.fillRect(0, 0, horrorCanvas.width, horrorCanvas.height);
+
+            setTimeout(() => {
+                // 爆发全屏高潮闪现 + 剧烈震动 + 恐怖合成尖啸
+                scareOverlay.classList.add('active');
+                document.body.classList.add('screen-shake');
+                SoundEngine.playClimaxSting();
+
+                // 持续 1.35 秒后干脆切黑进入“信号中断”余韵结局
+                setTimeout(() => {
+                    scareOverlay.classList.remove('active');
+                    document.body.classList.remove('screen-shake');
+                    aftermath.classList.remove('hidden');
+                    aftermath.classList.add('flex');
+                }, 1350);
+            }, 320);
+        }
+
+        /* =========================================================================
+           指针与触控监听（兼容桌面鼠标与移动设备触摸）
+           ========================================================================= */
+        function updatePointer(clientX, clientY) {
+            state.pointer.x = clientX;
+            state.pointer.y = clientY;
+
+            const rect = horrorCanvas.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                state.canvasPointer.x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+                state.canvasPointer.y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+            }
+            updateTrackingEyes();
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            updatePointer(e.clientX, e.clientY);
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        /* =========================================================================
+           主动画循环与事件绑定（严格遵循 window.onload 启动）
+           ========================================================================= */
+        function mainAnimationLoop() {
+            renderFilmNoise();
+            if (!state.climaxTriggered && state.scrollProgress > 0.72) {
+                renderBasementScene();
+            }
+            requestAnimationFrame(mainAnimationLoop);
+        }
+
+        window.onload = function() {
+            try {
+                buildTrackingEyes();
+                resizeNoiseCanvas();
+                resizeHorrorCanvas();
+                updateLiveDiagnostics();
+                handleScroll();
+
+                // 绑定音频控制按钮
+                document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+                    SoundEngine.toggle();
+                });
+                document.getElementById('hero-sound-prompt').addEventListener('click', () => {
+                    if (!state.audioEnabled) {
+                        SoundEngine.toggle();
+                    }
+                    document.getElementById('features').scrollIntoView({ behavior: 'smooth' });
+                });
+
+                // 地下室主动靠近触发按钮
+                document.getElementById('open-door-btn').addEventListener('click', () => {
+                    triggerHorrorClimax();
+                });
+
+                // 结局操作按钮：滑回已被污染的首页 或 重置一切
+                document.getElementById('scroll-up-ruins-btn').addEventListener('click', () => {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                document.getElementById('reset-world-btn').addEventListener('click', () => {
+                    window.scrollTo({ top: 0, behavior: 'instant' });
+                    window.location.reload();
+                });
+
+                window.addEventListener('scroll', handleScroll, { passive: true });
+                window.addEventListener('resize', () => {
+                    resizeNoiseCanvas();
+                    resizeHorrorCanvas();
+                    updateLiveDiagnostics();
+                });
+
+                setInterval(updateLiveDiagnostics, 1000);
+
+                // 启动主渲染循环
+                mainAnimationLoop();
+            } catch (err) {
+                console.error('初始化异常:', err);
+            }
+        };
+    </script>
+</body>
+</html>
